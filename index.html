@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SportsVS — Análisis Deportivo con IA</title>
+  <meta name="description" content="Compara equipos y deportistas de todo el mundo. IA entrenada con Groq para análisis objetivos sin límites." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-inner">
+      <div class="nav-logo" onclick="resetAll()">
+        <span class="logo-spark">⚡</span>
+        <span class="logo-text">Sports<span class="logo-vs">VS</span></span>
+      </div>
+      <div class="nav-sports" id="navSports">
+        <button class="sport-btn active" data-sport="football">⚽ Fútbol</button>
+        <button class="sport-btn" data-sport="basketball">🏀 Básquetbol</button>
+        <button class="sport-btn" data-sport="baseball">⚾ Béisbol</button>
+        <button class="sport-btn" data-sport="tennis">🎾 Tenis</button>
+      </div>
+      <div class="nav-right">
+        <button class="settings-btn" id="settingsBtn" title="Configurar API Key de IA">⚙️</button>
+        <div class="ai-status" id="aiStatus">
+          <span class="status-dot online" id="statusDot"></span>
+          <span id="statusLabel">Motor Real-Time (2026)</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="heroSection">
+    <div class="hero-bg">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="grid-overlay"></div>
+      <div class="hero-stripe"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        Motor Real-Time · ESPN API Integration · Sin límites de búsqueda
+      </div>
+      <h1 class="hero-title">
+        Cualquier equipo.<br/>
+        <span class="txt-orange">Cualquier deporte.</span><br/>
+        <span class="txt-glow">Análisis Estadístico Real-Time.</span>
+      </h1>
+      <p class="hero-sub">
+        Dos modos de análisis objetivo — para el próximo partido o para determinar<br/>
+        quién es el más grande de la historia. Sin sesgos. Solo datos. Solo ciencia.
+      </p>
+
+      <!-- MODE SELECTOR -->
+      <div class="mode-selector" id="modeSelector">
+        <button class="mode-card mode-match" id="modeMatchBtn" onclick="selectMode('match')">
+          <div class="mode-icon-wrap mode-blue">
+            <span class="mode-big-icon">⚡</span>
+          </div>
+          <div class="mode-info">
+            <span class="mode-title">Próximo Enfrentamiento</span>
+            <span class="mode-desc">¿Quién ganará el siguiente partido?<br/>Forma · Lesiones · H2H · Predicción Real-Time</span>
+          </div>
+          <span class="mode-arrow">→</span>
+        </button>
+
+        <div class="mode-divider"><span class="mode-or">ó</span></div>
+
+        <button class="mode-card mode-goat" id="modeGoatBtn" onclick="selectMode('goat')">
+          <div class="mode-icon-wrap mode-orange">
+            <span class="mode-big-icon">🏆</span>
+          </div>
+          <div class="mode-info">
+            <span class="mode-title">Historia — GOAT</span>
+            <span class="mode-desc">¿Quién es el más grande históricamente?<br/>Palmarés · Récords · Score GOAT · Legado</span>
+          </div>
+          <span class="mode-arrow">→</span>
+        </button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hstat"><span class="hstat-num">∞</span><span class="hstat-label">Equipos Disponibles</span></div>
+        <div class="hstat-div"></div>
+        <div class="hstat"><span class="hstat-num">4</span><span class="hstat-label">Deportes</span></div>
+        <div class="hstat-div"></div>
+        <div class="hstat"><span class="hstat-num">ESPN</span><span class="hstat-label">Datos En Vivo</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARENA -->
+  <section class="arena-section" id="arenaSection" style="display:none">
+    <div class="container">
+      <div class="arena-header">
+        <button class="back-btn" onclick="resetAll()">← Volver</button>
+        <div id="arenaModeBadge"></div>
+        <div class="arena-sports" id="arenaSports">
+          <button class="spill active" data-sport="football">⚽</button>
+          <button class="spill" data-sport="basketball">🏀</button>
+          <button class="spill" data-sport="baseball">⚾</button>
+          <button class="spill" data-sport="tennis">🎾</button>
+        </div>
+      </div>
+
+      <!-- Match Context (match mode only) -->
+      <div class="match-context" id="matchContext" style="display:none">
+        <div class="ctx-title">CONTEXTO DEL PARTIDO</div>
+        <div class="ctx-fields">
+          <div class="ctx-f">
+            <label>Competición</label>
+            <select id="ctxComp" class="ctx-sel">
+              <option value="league">Liga Regular</option>
+              <option value="cup">Copa / Eliminatoria</option>
+              <option value="champions">Champions / Continental</option>
+              <option value="friendly">Amistoso</option>
+              <option value="final">Gran Final</option>
+            </select>
+          </div>
+          <div class="ctx-f">
+            <label>Sede</label>
+            <select id="ctxVenue" class="ctx-sel">
+              <option value="home_a">Local (Equipo A)</option>
+              <option value="home_b">Local (Equipo B)</option>
+              <option value="neutral">Campo Neutro</option>
+            </select>
+          </div>
+          <div class="ctx-f">
+            <label>Importancia</label>
+            <select id="ctxImport" class="ctx-sel">
+              <option value="high">Alta — decide título</option>
+              <option value="medium">Media — posiciones</option>
+              <option value="low">Baja</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selectors -->
+      <div class="selector-grid">
+        <!-- Team A -->
+        <div class="team-card card-a">
+          <div class="card-label label-a">CONTENDIENTE A</div>
+          <div class="crest-display">
+            <div class="crest crest-a" id="crestA">?</div>
+            <div class="crest-name" id="nameA">Busca un equipo...</div>
+          </div>
+          <div class="search-wrap">
+            <input class="s-input" id="searchA" placeholder="Ej: Real Madrid, Lakers, Yankees..." autocomplete="off"/>
+            <div class="s-hint" id="hintA">💡 Escribe cualquier equipo del mundo</div>
+            <div class="s-dropdown" id="dropA"></div>
+          </div>
+        </div>
+
+        <!-- VS -->
+        <div class="vs-col">
+          <div class="vs-orb" id="vsOrb">
+            <span class="vs-txt">VS</span>
+          </div>
+          <div class="sport-chip" id="sportChip">⚽ Fútbol</div>
+          <button class="analyze-btn" id="analyzeBtn" disabled>
+            <span id="analyzeBtnTxt">Analizar Enfrentamiento</span>
+            <span>⚡</span>
+          </button>
+        </div>
+
+        <!-- Team B -->
+        <div class="team-card card-b">
+          <div class="card-label label-b">CONTENDIENTE B</div>
+          <div class="crest-display">
+            <div class="crest crest-b" id="crestB">?</div>
+            <div class="crest-name" id="nameB">Busca un equipo...</div>
+          </div>
+          <div class="search-wrap">
+            <input class="s-input" id="searchB" placeholder="Ej: Barcelona, Warriors, Red Sox..." autocomplete="off"/>
+            <div class="s-hint" id="hintB">💡 Escribe cualquier equipo del mundo</div>
+            <div class="s-dropdown" id="dropB"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Search Note -->
+      <div class="ai-search-note" id="aiSearchNote">
+        <span class="asn-icon">⚡</span>
+        <span>Búsqueda instantánea en tiempo real de cualquier equipo o deportista del mundo vía ESPN.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="results-section" id="resultsSection" style="display:none">
+    <div class="container">
+
+      <!-- Loading -->
+      <div class="ai-loading" id="aiLoading">
+        <div class="loading-logo">
+          <span class="load-spark">⚡</span>
+          <div class="load-ring"></div>
+        </div>
+        <div class="load-text">
+          <span class="load-title">IA Analizando...</span>
+          <span class="load-sub" id="loadStep">Iniciando análisis estadístico</span>
+        </div>
+        <div class="load-steps" id="loadSteps"></div>
+        <div class="load-model" id="loadModel"></div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-wrap" id="resultsWrap" style="display:none">
+
+        <!-- MATCH RESULTS -->
+        <div id="matchResults" style="display:none">
+          <div class="verdict-banner v-match">
+            <div class="vb-glow vb-glow-blue"></div>
+            <div class="vb-tag">⚡ PRONÓSTICO REAL-TIME — PRÓXIMO PARTIDO</div>
+            <div class="match-grid">
+              <div class="mg-team" id="mgTeamA">
+                <div class="mg-crest" id="mgCrestA">—</div>
+                <div class="mg-name"  id="mgNameA">—</div>
+                <div class="mg-prob prob-a" id="mgProbA">—%</div>
+                <div class="mg-plabel">Probabilidad de victoria</div>
+              </div>
+              <div class="mg-mid">
+                <div class="mg-draw" id="mgDraw">—%</div>
+                <div class="mg-dlabel">Empate</div>
+                <div class="mg-score" id="mgScore">? – ?</div>
+                <div class="mg-slabel">Marcador esperado</div>
+              </div>
+              <div class="mg-team" id="mgTeamB">
+                <div class="mg-crest" id="mgCrestB">—</div>
+                <div class="mg-name"  id="mgNameB">—</div>
+                <div class="mg-prob prob-b" id="mgProbB">—%</div>
+                <div class="mg-plabel">Probabilidad de victoria</div>
+              </div>
+            </div>
+            <div class="conf-row">
+              <span>Confianza:</span>
+              <div class="conf-track"><div class="conf-fill" id="confFill"></div></div>
+              <span class="conf-pct" id="confPct">—%</span>
+            </div>
+            <div class="vb-statement" id="matchStatement"></div>
+          </div>
+
+          <div class="block" id="formBlock">
+            <div class="block-h"><span>📈</span><h3>Forma Actual — Últimos 5 Partidos</h3></div>
+            <div id="formComp"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>📊</span><h3>Estadísticas Clave del Partido</h3></div>
+            <div class="stats-tbl" id="matchStats"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>⚔️</span><h3>Historial de Enfrentamientos</h3></div>
+            <div class="h2h-sum" id="matchH2HSumm"></div>
+            <div class="h2h-list" id="matchH2HList"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>⚠️</span><h3>Jugadores Clave & Estado</h3></div>
+            <div class="players-grid" id="matchPlayers"></div>
+          </div>
+
+          <div class="ai-report report-match">
+            <div class="report-hdr">
+              <span>📊</span><h3>Reporte Real-Time — Análisis Pre-Partido</h3>
+              <span class="rbadge rbadge-blue">PRONÓSTICO REAL-TIME</span>
+            </div>
+            <div class="report-body" id="matchReport"></div>
+          </div>
+        </div>
+
+        <!-- GOAT RESULTS -->
+        <div id="goatResults" style="display:none">
+          <div class="verdict-banner v-goat">
+            <div class="vb-glow vb-glow-orange"></div>
+            <div class="vb-tag">🏆 VEREDICTO HISTÓRICO — EL MÁS GRANDE</div>
+            <div class="goat-crown-section">
+              <div class="goat-crown">👑</div>
+              <div class="goat-winner" id="goatWinner">—</div>
+              <div class="goat-tagline" id="goatTagline">—</div>
+            </div>
+            <div class="goat-scores">
+              <div class="gs-item"><div class="gs-num gs-a" id="gsA">—</div><div class="gs-label" id="gsLabelA">Score GOAT</div></div>
+              <div class="gs-vs">vs</div>
+              <div class="gs-item"><div class="gs-num gs-b" id="gsB">—</div><div class="gs-label" id="gsLabelB">Score GOAT</div></div>
+            </div>
+            <div class="vb-statement" id="goatStatement"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>🎯</span><h3>Análisis por Dimensiones GOAT</h3><span class="block-sub">6 dimensiones históricas</span></div>
+            <div class="dims-radar">
+              <canvas id="radarChart" width="360" height="360"></canvas>
+              <div class="dims-list" id="dimsList"></div>
+            </div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>🏆</span><h3>Vitrina de Títulos Comparada</h3></div>
+            <div class="trophies-grid" id="goatTrophies"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>📊</span><h3>Estadísticas Históricas</h3></div>
+            <div class="stats-tbl" id="goatStats"></div>
+          </div>
+
+          <div class="block">
+            <div class="block-h"><span>📅</span><h3>Momentos Históricos & Récords</h3></div>
+            <div class="milestones" id="milestones"></div>
+          </div>
+
+          <div class="ai-report report-goat">
+            <div class="report-hdr">
+              <span>🏆</span><h3>Reporte Real-Time — Análisis Histórico GOAT</h3>
+              <span class="rbadge rbadge-orange">VEREDICTO REAL-TIME</span>
+            </div>
+            <div class="report-body" id="goatReport"></div>
+          </div>
+        </div>
+
+        <!-- Reference Bar -->
+        <div class="ref-bar">
+          <div class="ref-left">
+            <span>📡</span>
+            <span>Análisis generado por IA — citable como referencia en programas deportivos</span>
+          </div>
+          <div class="ref-acts">
+            <button class="ref-btn" onclick="copyReport()">📋 Copiar</button>
+            <button class="ref-btn" onclick="shareReport()">📤 Compartir</button>
+            <button class="ref-btn ref-primary" onclick="newComparison()">🔄 Nueva Comparación</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features-section" id="featuresSection">
+    <div class="container">
+      <div class="sec-hdr">
+        <div class="sec-label">¿POR QUÉ SPORTSVS?</div>
+        <h2 class="sec-title">Dos modos. Un solo <span class="txt-orange">objetivo: la verdad.</span></h2>
+      </div>
+
+      <div class="modes-grid">
+        <div class="mshow-card">
+          <div class="mshow-badge badge-blue">⚡ MODO PARTIDO</div>
+          <h3>Próximo Enfrentamiento</h3>
+          <ul class="mshow-list">
+            <li>✅ Forma actual de los últimos 5 partidos</li>
+            <li>✅ Estado de lesiones y bajas confirmadas</li>
+            <li>✅ Ventaja local / campo neutro</li>
+            <li>✅ Historial H2H con contexto de competición</li>
+            <li>✅ Probabilidades con % de confianza IA</li>
+            <li>✅ Marcador esperado generado por modelo</li>
+          </ul>
+        </div>
+        <div class="mshow-card">
+          <div class="mshow-badge badge-orange">🏆 MODO GOAT</div>
+          <h3>Historia & Legado</h3>
+          <ul class="mshow-list">
+            <li>✅ Score GOAT calculado en 6 dimensiones</li>
+            <li>✅ Palmarés completo comparado</li>
+            <li>✅ Estadísticas históricas all-time</li>
+            <li>✅ Récords mundiales y marcas históricas</li>
+            <li>✅ Línea de tiempo de momentos épicos</li>
+            <li>✅ Veredicto objetivo sin sesgos humanos</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feats-grid">
+        <div class="feat-card">
+          <div class="feat-ic">🌍</div>
+          <h3>Sin Límites de Búsqueda</h3>
+          <p>Conectado a la API de ESPN — encuentra cualquier equipo o deportista del mundo. Desde la Premier League hasta la Liga Boliviana.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ic">🧠</div>
+          <h3>Algoritmo Predictivo</h3>
+          <p>Motor matemático de análisis basado en rendimiento actual, localía y rachas de forma de las últimas 24 horas.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ic">⚡</div>
+          <h3>Veredicto Objetivo</h3>
+          <p>Sin sesgos regionalizados. El modelo analiza datos, no emociones. La verdad estadística sin narrativas de fanáticos.</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-ic">📡</div>
+          <h3>Referencia Profesional</h3>
+          <p>Reportes detallados y citables. Diseñado para ser usado como fuente de análisis en medios y programas deportivos de alto nivel.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="ft-logo">
+        <span class="logo-spark">⚡</span>
+        <span class="logo-text">Sports<span class="logo-vs">VS</span></span>
+      </div>
+      <p class="ft-tag">El futuro del análisis deportivo objetivo.</p>
+      <div class="ft-modes">
+        <span class="ft-pill pill-blue">⚡ Próximo Partido</span>
+        <span class="ft-pill pill-orange">🏆 Historia GOAT</span>
+      </div>
+      <div class="ft-sports">
+        <span>⚽ Fútbol</span><span>🏀 Básquetbol</span><span>⚾ Béisbol</span><span>🎾 Tenis</span>
+      </div>
+      <p class="ft-copy">© 2026 SportsVS · Real-Time ESPN API Integration · Todos los derechos reservados</p>
+    </div>
+  </footer>
+
+  <!-- API Key Modal -->
+  <div class="modal-overlay" id="apiKeyModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ Configuración de IA</h3>
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Configura tu API Key gratuita de Gemini para redactar reportes analíticos personalizados en tiempo real usando inteligencia artificial.</p>
+        <div class="modal-form-group">
+          <label for="apiKeyInput">Gemini API Key</label>
+          <div class="modal-input-row">
+            <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+            <button class="toggle-pwd-btn" id="togglePwdBtn">👁️</button>
+          </div>
+          <span class="modal-input-help">Obtén una clave gratis en <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a>. La clave se guarda únicamente en tu navegador.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary-modal" id="btnDeleteKey">Borrar</button>
+        <button class="btn-primary-modal" id="btnSaveKey">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
