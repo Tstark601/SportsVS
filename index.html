@@ -25,6 +25,7 @@
         <button class="sport-btn" data-sport="tennis">🎾 Tenis</button>
       </div>
       <div class="nav-right">
+        <button class="nav-pred-btn" onclick="openPredictorMode()">🎯 Predictivo</button>
         <button class="settings-btn" id="settingsBtn" title="Configurar API Key de IA">⚙️</button>
         <div class="ai-status" id="aiStatus">
           <span class="status-dot online" id="statusDot"></span>
@@ -80,6 +81,19 @@
           <div class="mode-info">
             <span class="mode-title">Historia — GOAT</span>
             <span class="mode-desc">¿Quién es el más grande históricamente?<br/>Palmarés · Récords · Score GOAT · Legado</span>
+          </div>
+          <span class="mode-arrow">→</span>
+        </button>
+
+        <div class="mode-divider"><span class="mode-or">ó</span></div>
+
+        <button class="mode-card mode-pred" id="modePredBtn" onclick="selectMode('predictor')">
+          <div class="mode-icon-wrap mode-green">
+            <span class="mode-big-icon">🎯</span>
+          </div>
+          <div class="mode-info">
+            <span class="mode-title">Predictivo &amp; Parley</span>
+            <span class="mode-desc">Análisis real de boxscores ESPN<br/>Goles · Córners · Tiros · Tarjetas · Parley</span>
           </div>
           <span class="mode-arrow">→</span>
         </button>
@@ -344,6 +358,89 @@
     </div>
   </section>
 
+  <!-- PREDICTIVE & PARLEY LAB -->
+  <section class="predictor-section" id="predictorSection" style="display:none">
+    <div class="container">
+      <div class="pred-header">
+        <button class="back-btn" id="btnPredBack">← Volver</button>
+        <div class="pred-title-wrap">
+          <span class="pred-badge-top">🎯 LABORATORIO PREDICTIVO &amp; PARLEY IA</span>
+          <p class="pred-sub">Boxscores reales de ESPN · Modelo Poisson &amp; Normal · Recomendador de mercados</p>
+        </div>
+        <div class="pred-sports">
+          <button class="pred-sport-btn active" data-sport="football">⚽ Fútbol</button>
+          <button class="pred-sport-btn" data-sport="basketball">🏀 Básquetbol</button>
+          <button class="pred-sport-btn" data-sport="baseball">⚾ Béisbol</button>
+          <button class="pred-sport-btn" data-sport="tennis">🎾 Tenis</button>
+        </div>
+      </div>
+
+      <div class="pred-layout">
+        <!-- Main Column -->
+        <div class="pred-main">
+          <!-- Cartelera del día -->
+          <div class="pred-panel">
+            <div class="pred-bar">
+              <div class="pred-bar-left">
+                <label for="predLeagueSelect">Competición:</label>
+                <select id="predLeagueSelect" class="ctx-sel"></select>
+                <select id="predDateMode" class="ctx-sel">
+                  <option value="upcoming">📅 Hoy y próximos 3 días</option>
+                  <option value="history">📜 Finalizados (últimos 3 días)</option>
+                </select>
+                <span class="pred-count" id="predMatchesCount"></span>
+              </div>
+              <div class="pred-bar-actions">
+                <button class="pred-top-btn" id="btnPredScanTop" disabled>🔥 Top Mercados &amp; Parleys</button>
+                <button class="ref-btn" id="btnPredRefresh">🔄 Actualizar</button>
+              </div>
+            </div>
+            <div class="pred-matches-grid" id="predMatchesGrid"></div>
+          </div>
+
+          <!-- Top Mercados & Parleys Recomendados -->
+          <div id="predTopContainer" style="display:none"></div>
+
+          <!-- Búsqueda manual (cualquier competición) -->
+          <div class="pred-panel pred-manual-panel">
+            <div class="pred-manual-title">🌍 ¿Buscas otra competición? Analiza cualquier partido manualmente</div>
+            <div class="pred-manual-row">
+              <div class="pred-manual-field">
+                <input id="predSearchA" class="s-input" placeholder="Equipo Local (ej: Anderlecht, Real Madrid...)" autocomplete="off" />
+                <div class="s-dropdown" id="predDropA"></div>
+              </div>
+              <div class="pred-manual-field">
+                <input id="predSearchB" class="s-input" placeholder="Equipo Visitante (ej: Hoffenheim, Sevilla...)" autocomplete="off" />
+                <div class="s-dropdown" id="predDropB"></div>
+              </div>
+              <select id="predManualVenue" class="ctx-sel pred-venue-sel">
+                <option value="home_a">Local: Equipo A</option>
+                <option value="home_b">Local: Equipo B</option>
+                <option value="neutral">Campo Neutro</option>
+              </select>
+              <button class="analyze-btn ready pred-go-btn" id="btnPredManualAnalyze" disabled>Predecir 🎯</button>
+            </div>
+          </div>
+
+          <!-- Resultado Predictivo -->
+          <div id="predOutput" style="display:none"></div>
+        </div>
+
+        <!-- Parley Sidebar -->
+        <aside class="parley-sidebar">
+          <div class="parley-card">
+            <div class="parley-hdr">
+              <span>🎟️ Mi Parley</span>
+              <span class="parley-count" id="parleyCountBadge">0</span>
+            </div>
+            <div class="parley-list" id="parleyList"></div>
+            <div class="parley-summary" id="parleySummary"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
   <!-- Features -->
   <section class="features-section" id="featuresSection">
     <div class="container">
@@ -450,5 +547,7 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="predictor.js"></script>
+  <script src="predictor-ui.js"></script>
 </body>
 </html>

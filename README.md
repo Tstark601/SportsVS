@@ -8,12 +8,13 @@
 
 **SportsVS** es una aplicación web de análisis deportivo que permite comparar dos equipos o deportistas en cualquiera de los cuatro grandes deportes, utilizando datos en vivo de la API de ESPN y un motor estadístico propio. Opcionalmente, puede integrar la API de Google Gemini para generar reportes analíticos con inteligencia artificial.
 
-La plataforma está diseñada con dos modos de análisis claramente diferenciados:
+La plataforma está diseñada con **tres modos** de análisis claramente diferenciados:
 
 | Modo | Descripción |
 |------|-------------|
 | ⚡ **Próximo Enfrentamiento** | Predicción del resultado del siguiente partido: forma actual, H2H, lesiones, ventaja local y probabilidades con nivel de confianza. |
 | 🏆 **Historia — GOAT** | Veredicto histórico de legado: Score GOAT en 6 dimensiones, palmarés, estadísticas all-time, récords y momentos épicos. |
+| 🎯 **Predictivo & Parley IA** | Motor estadístico propio (Poisson / Normal) sobre boxscores reales de ESPN: goles, tiros de esquina, tiros a puerta, tarjetas, paradas del portero, **Top Mercados** y **Parleys Recomendados** (Web + App Móvil Flutter). |
 
 ---
 
@@ -31,10 +32,23 @@ La plataforma está diseñada con dos modos de análisis claramente diferenciado
 
 ```
 VS DEPORTIVO/
-├── index.html      # Estructura y UI (455 líneas)
-├── style.css       # Diseño premium con glassmorphism y animaciones
-├── app.js          # Motor principal: búsqueda, análisis y renderizado
-└── data.js         # Base de datos local de equipos y jugadores
+├── index.html                  # Estructura y UI web (3 modos + Laboratorio Predictivo)
+├── style.css                   # Diseño premium dark/esmeralda y responsive
+├── app.js                      # Motor principal: búsqueda, modo Partido y modo GOAT
+├── data.js                     # Base de datos local de equipos y jugadores (fallback)
+├── predictor.js                # Motor predictivo desacoplado (ESPN boxscores + Poisson/Normal + Top Mercados)
+├── predictor-ui.js             # Interfaz del Laboratorio Predictivo, Top Mercados y Mi Parley
+├── vercel.json                 # Configuración de despliegue estático en Vercel
+├── .gitignore                  # Reglas para mantener limpio el repositorio (web + Flutter)
+└── mobile/
+    └── sportsvs_predictor/     # 📱 App Móvil Flutter (Android) — módulo Predictivo & Parley
+        ├── lib/
+        │   ├── engine/         # Port 1:1 en Dart (math_engine, leagues, predictor_engine)
+        │   ├── services/       # Cliente ESPN API (espn_service.dart)
+        │   ├── screens/        # Cartelera, Análisis, Top Mercados y Mi Parley
+        │   └── state/          # Persistencia local de Mi Parley (shared_preferences)
+        ├── android/            # Proyecto Android listo para compilar APK
+        └── README.md           # Guía paso a paso para generar el APK en Android Studio
 ```
 
 ### Flujo de datos
@@ -91,6 +105,15 @@ El análisis de predicción considera los siguientes factores:
 - **Score de confianza**: porcentaje de certeza del modelo.
 - **Marcador esperado**: resultado más probable según el modelo estadístico.
 
+### Modo Predictivo & Parley (🎯)
+Motor 100% matemático propio sobre boxscores reales recientes de ESPN (sin cuotas de casas de apuestas):
+
+- **Cartelera regulada por fechas**: muestra automáticamente **Hoy + próximos 3 días** (ocultando partidos pasados) y un selector para ver **Finalizados (últimos 3 días)** en los 4 deportes.
+- **Boxscores reales**: analiza hasta los últimos 8 partidos combinando competición actual y liga doméstica (goles, córners, tiros a puerta, tarjetas propias/provocadas, faltas y paradas del portero).
+- **Calibración de ligas**: ponderación prioritaria (`2.2x`) a partidos continentales, atenuación por brecha entre ligas (`Top-5` vs ligas menores), ajuste arbitral UEFA (`+15%`) y freno de volatilidad en *Under de tarjetas*.
+- **Mercados evaluados**: 1X2, Doble Oportunidad, Goles O/U, BTTS, Tiros de Esquina, Tiros a Puerta, Tarjetas v2, Paradas del Portero (total e individual), Puntos/Hándicap NBA y Carreras MLB.
+- **🔥 Top Mercados & Parleys Recomendados**: escanea los próximos partidos de la liga, ordena el Top 15 de mayor a menor % y arma 2 parleys sugeridos (**🛡️ Conservador** de 3 picks y **⚡ Balanceado** de 4 picks) con carga en 1 clic a **Mi Parley**.
+
 ### Modo GOAT (🏆)
 La comparación histórica evalúa 6 dimensiones ponderadas:
 
@@ -146,6 +169,12 @@ La interfaz fue diseñada con un enfoque **premium dark-mode**:
 - [x] Vitrina de trofeos comparada
 - [x] Reporte analítico con IA Gemini (opcional)
 - [x] Copiar y compartir el reporte generado
+- [x] Modo Predictivo & Parley con boxscores reales de ESPN (Poisson / Normal)
+- [x] Cartelera con filtro de fechas (Hoy + próximos 3 días y Finalizados recientes)
+- [x] Escáner de Top Mercados (mayor a menor %) y 2 Parleys Recomendados
+- [x] Armador de Parley con probabilidad combinada, cuota justa y alertas de riesgo
+- [x] App Móvil en Flutter (`mobile/sportsvs_predictor`) lista para generar APK en Android Studio
+- [x] Configuración lista para despliegue estático en Vercel (`vercel.json`)
 - [x] Gestión de API Key con modal de configuración
 
 ---
@@ -202,6 +231,14 @@ npx serve .
 
 # Luego abre: http://localhost:8080
 ```
+
+### Opción 3: Despliegue en Vercel (Web)
+1. Sube este repositorio a GitHub.
+2. En [Vercel](https://vercel.com), elige **Add New Project → Import Git Repository**.
+3. Mantén **Framework Preset: Other** y **Root Directory: `.`** y pulsa **Deploy**.
+
+### Opción 4: App Móvil Android (Flutter)
+Consulta [mobile/sportsvs_predictor/README.md](mobile/sportsvs_predictor/README.md) para abrir el proyecto en Android Studio y ejecutar `flutter build apk --release`.
 
 ---
 
