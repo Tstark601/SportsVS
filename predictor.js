@@ -459,6 +459,7 @@
         threesFor: parseStatNum(myStats, 'threePointFieldGoalsMade-threePointFieldGoalsAttempted'),
         threesAgainst: parseStatNum(oppStats, 'threePointFieldGoalsMade-threePointFieldGoalsAttempted'),
         assistsFor: parseStatNum(myStats, 'assists') ?? parseStatNum(myStats, 'avgAssists'),
+        assistsAgainst: parseStatNum(oppStats, 'assists') ?? parseStatNum(oppStats, 'avgAssists'),
         turnoversFor: parseStatNum(myStats, 'turnovers') ?? parseStatNum(myStats, 'avgTotalTurnovers'),
         fgPct: parseStatNum(myStats, 'fieldGoalPct')
       };
@@ -1095,6 +1096,108 @@
       reason: `Cubre margen amplio de variación en partidos cerrados.`
     });
 
+    // Puntos del equipo más anotador (Team Total)
+    const topIsA = expA >= expB;
+    const topTeamName = topIsA ? nameA : nameB;
+    const topExp = topIsA ? expA : expB;
+    const topStd = (topIsA ? pfA.std : pfB.std) || 9.5;
+    const topStab = topIsA ? pfA.stability : pfB.stability;
+    const teamLine = Math.floor(topExp - 5.5) + 0.5;
+    const pTeamPts = Math.round(MathEngine.normalOver(topExp, topStd, teamLine) * 100);
+    markets.push({
+      id: 'team_points',
+      category: 'Puntos por Equipo',
+      icon: '🔥',
+      pick: `${topTeamName}: Más de ${teamLine} Puntos`,
+      expected: `${topExp.toFixed(1)} pts`,
+      expectedLabel: 'Proyección equipo',
+      prob: pTeamPts,
+      stability: topStab,
+      ...buildConfidenceTier(pTeamPts, topStab),
+      reason: `${topTeamName} proyecta ${topExp.toFixed(1)} puntos frente a la defensa rival.`
+    });
+
+    // Triples anotados totales (3PM reales de ESPN)
+    const thForA = MathEngine.weightedStats(mA.map(m => m.box?.threesFor));
+    const thAgA = MathEngine.weightedStats(mA.map(m => m.box?.threesAgainst));
+    const thForB = MathEngine.weightedStats(mB.map(m => m.box?.threesFor));
+    const thAgB = MathEngine.weightedStats(mB.map(m => m.box?.threesAgainst));
+    if (thForA.count >= 2 && thForB.count >= 2) {
+      const expThA = (thForA.mean + (thAgB.mean ?? thForA.mean)) / 2;
+      const expThB = (thForB.mean + (thAgA.mean ?? thForB.mean)) / 2;
+      const totalTh = expThA + expThB;
+      const stdTh = Math.sqrt(Math.pow(thForA.std || 3.2, 2) + Math.pow(thForB.std || 3.2, 2)) || 4.5;
+      const thLine = Math.floor(totalTh - 3.5) + 0.5;
+      const pTh = Math.round(MathEngine.normalOver(totalTh, stdTh, thLine) * 100);
+      const thStab = Math.round((thForA.stability + thForB.stability) / 2);
+      markets.push({
+        id: 'threes_total',
+        category: 'Triples Anotados (Total)',
+        icon: '🎯',
+        pick: `Más de ${thLine} Triples`,
+        expected: `${totalTh.toFixed(1)} triples`,
+        expectedLabel: 'Proyección 3PM',
+        prob: pTh,
+        stability: thStab,
+        ...buildConfidenceTier(pTh, thStab),
+        reason: `Boxscores ESPN: ${nameA} encesta ${thForA.mean.toFixed(1)} triples/p y ${nameB} ${thForB.mean.toFixed(1)}/p.`
+      });
+    }
+
+    // Rebotes totales (Rebounds reales de ESPN)
+    const rbForA = MathEngine.weightedStats(mA.map(m => m.box?.reboundsFor));
+    const rbAgA = MathEngine.weightedStats(mA.map(m => m.box?.reboundsAgainst));
+    const rbForB = MathEngine.weightedStats(mB.map(m => m.box?.reboundsFor));
+    const rbAgB = MathEngine.weightedStats(mB.map(m => m.box?.reboundsAgainst));
+    if (rbForA.count >= 2 && rbForB.count >= 2) {
+      const expRbA = (rbForA.mean + (rbAgB.mean ?? rbForA.mean)) / 2;
+      const expRbB = (rbForB.mean + (rbAgA.mean ?? rbForB.mean)) / 2;
+      const totalRb = expRbA + expRbB;
+      const stdRb = Math.sqrt(Math.pow(rbForA.std || 5.5, 2) + Math.pow(rbForB.std || 5.5, 2)) || 7.5;
+      const rbLine = Math.floor(totalRb - 5.5) + 0.5;
+      const pRb = Math.round(MathEngine.normalOver(totalRb, stdRb, rbLine) * 100);
+      const rbStab = Math.round((rbForA.stability + rbForB.stability) / 2);
+      markets.push({
+        id: 'rebounds_total',
+        category: 'Rebotes Totales (O/U)',
+        icon: '💪',
+        pick: `Más de ${rbLine} Rebotes`,
+        expected: `${totalRb.toFixed(1)} rebotes`,
+        expectedLabel: 'Proyección total',
+        prob: pRb,
+        stability: rbStab,
+        ...buildConfidenceTier(pRb, rbStab),
+        reason: `Boxscores ESPN: ${nameA} captura ${rbForA.mean.toFixed(1)} reb/p y ${nameB} ${rbForB.mean.toFixed(1)} reb/p.`
+      });
+    }
+
+    // Asistencias totales (Assists reales de ESPN)
+    const astForA = MathEngine.weightedStats(mA.map(m => m.box?.assistsFor));
+    const astAgA = MathEngine.weightedStats(mA.map(m => m.box?.assistsAgainst));
+    const astForB = MathEngine.weightedStats(mB.map(m => m.box?.assistsFor));
+    const astAgB = MathEngine.weightedStats(mB.map(m => m.box?.assistsAgainst));
+    if (astForA.count >= 2 && astForB.count >= 2) {
+      const expAstA = (astForA.mean + (astAgB.mean ?? astForA.mean)) / 2;
+      const expAstB = (astForB.mean + (astAgA.mean ?? astForB.mean)) / 2;
+      const totalAst = expAstA + expAstB;
+      const stdAst = Math.sqrt(Math.pow(astForA.std || 4.0, 2) + Math.pow(astForB.std || 4.0, 2)) || 5.5;
+      const astLine = Math.floor(totalAst - 4.5) + 0.5;
+      const pAst = Math.round(MathEngine.normalOver(totalAst, stdAst, astLine) * 100);
+      const astStab = Math.round((astForA.stability + astForB.stability) / 2);
+      markets.push({
+        id: 'assists_total',
+        category: 'Asistencias Totales (O/U)',
+        icon: '🤝',
+        pick: `Más de ${astLine} Asistencias`,
+        expected: `${totalAst.toFixed(1)} asist.`,
+        expectedLabel: 'Proyección total',
+        prob: pAst,
+        stability: astStab,
+        ...buildConfidenceTier(pAst, astStab),
+        reason: `Boxscores ESPN: ${nameA} reparte ${astForA.mean.toFixed(1)} ast/p y ${nameB} ${astForB.mean.toFixed(1)} ast/p.`
+      });
+    }
+
     return finalizeVerdict({
       sport: 'basketball',
       nameA,
@@ -1167,6 +1270,78 @@
         reason: `Ritmo ofensivo combinado proyectado en ${totalRuns.toFixed(1)} carreras.`
       }
     ];
+
+    // Run Line (+1.5 carreras para el underdog o equipo cerrado)
+    const favIsA = pA >= pB;
+    const rlTeam = favIsA ? nameB : nameA;
+    let pRunLine = 0;
+    for (let h = 0; h <= 14; h++) {
+      const ph = MathEngine.poissonPMF(lambdaA, h);
+      for (let a = 0; a <= 14; a++) {
+        const p = ph * MathEngine.poissonPMF(lambdaB, a);
+        const covers = favIsA ? (a + 1.5 > h) : (h + 1.5 > a);
+        if (covers) pRunLine += p;
+      }
+    }
+    const pRLPct = Math.max(25, Math.min(92, Math.round(pRunLine * 100)));
+    markets.push({
+      id: 'run_line',
+      category: 'Run Line (±1.5 Carreras)',
+      icon: '🛡️',
+      pick: `${rlTeam} +1.5 Carreras`,
+      expected: `${pRLPct}% cobertura`,
+      expectedLabel: 'Probabilidad',
+      prob: pRLPct,
+      stability: Math.min(92, stab + 6),
+      ...buildConfidenceTier(pRLPct, Math.min(92, stab + 6)),
+      reason: `Cubre derrota por 1 carrera o victoria de ${rlTeam}.`
+    });
+
+    // Total de Hits (boxscores reales de ESPN)
+    const hitsA = MathEngine.weightedStats(mA.map(m => m.box?.hitsFor));
+    const hitsAgA = MathEngine.weightedStats(mA.map(m => m.box?.hitsAgainst));
+    const hitsB = MathEngine.weightedStats(mB.map(m => m.box?.hitsFor));
+    const hitsAgB = MathEngine.weightedStats(mB.map(m => m.box?.hitsAgainst));
+    if (hitsA.count >= 2 && hitsB.count >= 2) {
+      const totalHits = (hitsA.mean + (hitsAgB.mean ?? hitsA.mean)) / 2 + (hitsB.mean + (hitsAgA.mean ?? hitsB.mean)) / 2;
+      const hLine = Math.floor(totalHits - 2.5) + 0.5;
+      const pHits = Math.round(MathEngine.poissonOver(totalHits, hLine) * 100);
+      const hStab = Math.round((hitsA.stability + hitsB.stability) / 2);
+      markets.push({
+        id: 'total_hits',
+        category: 'Total de Hits (O/U)',
+        icon: '🏏',
+        pick: `Más de ${hLine} Hits`,
+        expected: `${totalHits.toFixed(1)} hits`,
+        expectedLabel: 'Proyección',
+        prob: pHits,
+        stability: hStab,
+        ...buildConfidenceTier(pHits, hStab),
+        reason: `Boxscores ESPN: ${nameA} conecta ${hitsA.mean.toFixed(1)} hits/p y ${nameB} ${hitsB.mean.toFixed(1)} hits/p.`
+      });
+    }
+
+    // Ponches / Strikeouts totales (boxscores reales de ESPN)
+    const soA = MathEngine.weightedStats(mA.map(m => m.box?.strikeoutsFor));
+    const soB = MathEngine.weightedStats(mB.map(m => m.box?.strikeoutsFor));
+    if (soA.count >= 2 && soB.count >= 2) {
+      const totalSO = soA.mean + soB.mean;
+      const soLine = Math.floor(totalSO - 2.5) + 0.5;
+      const pSO = Math.round(MathEngine.poissonOver(totalSO, soLine) * 100);
+      const soStab = Math.round((soA.stability + soB.stability) / 2);
+      markets.push({
+        id: 'total_strikeouts',
+        category: 'Ponches / Strikeouts (O/U)',
+        icon: '🔥',
+        pick: `Más de ${soLine} Ponches`,
+        expected: `${totalSO.toFixed(1)} ponches`,
+        expectedLabel: 'Proyección',
+        prob: pSO,
+        stability: soStab,
+        ...buildConfidenceTier(pSO, soStab),
+        reason: `Boxscores ESPN: promedio combinado de ${totalSO.toFixed(1)} ponches por juego.`
+      });
+    }
 
     return finalizeVerdict({
       sport: 'baseball',
@@ -1408,7 +1583,11 @@
     const consPicks = buildParleySet(conservativePool.length >= 3 ? conservativePool : allCandidates, 3);
 
     // Parley 2: Balanceado (Mejor relación valor/cuota — 4 selecciones priorizando mercados de juego y evitando duplicar exacto)
-    const valuePriority = new Set(['saves_total', 'saves_keeper', 'shots_on_target', 'corners', 'cards', 'goals', 'total_points', 'total_runs', 'handicap']);
+    const valuePriority = new Set([
+      'saves_total', 'saves_keeper', 'shots_on_target', 'corners', 'cards', 'goals',
+      'total_points', 'team_points', 'threes_total', 'rebounds_total', 'assists_total', 'handicap',
+      'total_runs', 'run_line', 'total_hits', 'total_strikeouts'
+    ]);
     const valuePool = [...allCandidates].sort((a, b) => {
       const aVal = (valuePriority.has(a.id) ? 6 : 0) + a.prob * 0.7 + a.stability * 0.3;
       const bVal = (valuePriority.has(b.id) ? 6 : 0) + b.prob * 0.7 + b.stability * 0.3;

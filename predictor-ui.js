@@ -285,7 +285,11 @@
         const b = m.box || {};
         const extras = r.sport === 'football'
           ? `🚩 ${b.cornersFor ?? '–'}-${b.cornersAgainst ?? '–'} · 🥅 ${b.sotFor ?? '–'}-${b.sotAgainst ?? '–'} · 🧤 ${b.savesFor ?? '–'}-${b.savesAgainst ?? '–'} · 🟨 ${(b.yellowsFor ?? '–')}-${(b.yellowsAgainst ?? '–')}`
-          : '';
+          : r.sport === 'basketball'
+            ? `🎯 3PM ${b.threesFor ?? '–'}-${b.threesAgainst ?? '–'} · 💪 Reb ${b.reboundsFor ?? '–'}-${b.reboundsAgainst ?? '–'} · 🤝 Ast ${b.assistsFor ?? '–'}-${b.assistsAgainst ?? '–'}`
+            : r.sport === 'baseball'
+              ? `🏏 Hits ${b.hitsFor ?? '–'}-${b.hitsAgainst ?? '–'} · 🔥 SO ${b.strikeoutsFor ?? '–'}`
+              : '';
         return `
           <div class="ph-row">
             <span class="ph-date">${dt}</span>
